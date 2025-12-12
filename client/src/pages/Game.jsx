@@ -182,6 +182,9 @@ function Game() {
 
   return (
     <div className="game">
+      <button className="btn-home" onClick={() => navigate("/")}>
+        🏠 Home
+      </button>
       <div className="game-header">
         <h1>Fantasy Draft Battle</h1>
         <div className="room-code">Room: {roomCode}</div>
