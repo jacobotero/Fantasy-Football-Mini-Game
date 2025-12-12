@@ -1,0 +1,245 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { socket, connectSocket, disconnectSocket } from "../utils/socket";
+import { POSITIONS, POSITION_NAMES } from "../utils/scoring";
+import PlayerSearchModal from "../components/PlayerSearchModal";
+import DraftBoard from "../components/DraftBoard";
+import "./Game.css";
+
+function Game() {
+  const { roomCode } = useParams();
+  const navigate = useNavigate();
+  const [gameState, setGameState] = useState(null);
+  const [playerId, setPlayerId] = useState(null);
+  const [selectedPosition, setSelectedPosition] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [error, setError] = useState("");
+  const [scoresHidden, setScoresHidden] = useState(true);
+  const [penalties, setPenalties] = useState({});
+
+  useEffect(() => {
+    const initializeGame = async () => {
+      try {
+        await connectSocket();
+        setPlayerId(socket.id);
+        socket.emit("joinRoom", roomCode);
+      } catch (err) {
+        console.error("Failed to connect:", err);
+        setError("Failed to connect to server. Please try again.");
+      }
+    };
+
+    initializeGame();
+
+    const handleConnect = () => {
+      setPlayerId(socket.id);
+      // Join the room when connected
+      socket.emit("joinRoom", roomCode);
+    };
+
+    const handleGameState = (state) => {
+      console.log("Game state received:", state);
+      console.log("singlePlayerMode from state:", state?.singlePlayerMode);
+      console.log("Full state object keys:", Object.keys(state || {}));
+      setGameState(state);
+    };
+
+    const handlePickMade = (data) => {
+      console.log("Pick made:", data);
+    };
+
+    const handleGameComplete = (state) => {
+      setGameState(state);
+    };
+
+    const handleError = (message) => {
+      console.error("Socket error:", message);
+      setError(message);
+      setTimeout(() => setError(""), 3000);
+    };
+
+    const handlePlayerLeft = () => {
+      alert("Opponent disconnected!");
+      navigate("/");
+    };
+
+    // Set up listeners
+    socket.on("connect", handleConnect);
+    socket.on("gameState", handleGameState);
+    socket.on("pickMade", handlePickMade);
+    socket.on("gameComplete", handleGameComplete);
+    socket.on("error", handleError);
+    socket.on("playerLeft", handlePlayerLeft);
+
+    return () => {
+      // Clean up listeners
+      socket.off("connect", handleConnect);
+      socket.off("gameState", handleGameState);
+      socket.off("pickMade", handlePickMade);
+      socket.off("gameComplete", handleGameComplete);
+      socket.off("error", handleError);
+      socket.off("playerLeft", handlePlayerLeft);
+    };
+  }, [navigate, roomCode]);
+
+  const handlePositionClick = (position) => {
+    if (!gameState || !gameState.started) {
+      setError("Waiting for opponent...");
+      return;
+    }
+
+    // For testing: Allow clicking any position
+    setSelectedPosition(position);
+    setShowModal(true);
+  };
+
+  const handlePlayerSelect = (player, week) => {
+    socket.emit("makePick", {
+      roomCode,
+      player,
+      week,
+      position: selectedPosition,
+    });
+    setShowModal(false);
+    setSelectedPosition(null);
+  };
+
+  const handleLockIn = () => {
+    const myTeam = gameState.teams[playerId];
+    const allPositionsFilled = Object.values(myTeam).every(
+      (pos) => pos !== null
+    );
+    if (!allPositionsFilled) {
+      setError("Complete your team before locking in!");
+      return;
+    }
+    socket.emit("lockIn", roomCode);
+  };
+
+  const handlePenalty = (teamId, position) => {
+    const key = `${teamId}-${position}`;
+    setPenalties((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
+  const calculateTeamTotal = (team, teamId) => {
+    if (!team) return 0;
+    const pointsTotal = Object.entries(team).reduce(
+      (total, [position, player]) => {
+        if (!player) return total;
+        const playerPoints = player.fantasy_points || 0;
+        const penaltyKey = `${teamId}-${position}`;
+        const penalty = penalties[penaltyKey] ? 10 : 0;
+        return total + playerPoints - penalty;
+      },
+      0
+    );
+    return pointsTotal.toFixed(1);
+  };
+
+  const isMyTurn = () => {
+    if (!gameState || !gameState.started) return false;
+    const currentPlayerTurn = gameState.draftOrder[gameState.currentPickIndex];
+    return currentPlayerTurn === playerId;
+  };
+
+  const getCurrentPickInfo = () => {
+    if (!gameState || !gameState.started) return "Waiting for opponent...";
+    const currentPlayerTurn = gameState.draftOrder[gameState.currentPickIndex];
+    if (!currentPlayerTurn) return "Draft Complete!";
+
+    const pickNumber = gameState.currentPickIndex + 1;
+    const totalPicks = gameState.draftOrder.length;
+
+    // In single player mode, show which team's turn it is
+    if (gameState.singlePlayerMode) {
+      const teamNumber = currentPlayerTurn === playerId ? "Team 1" : "Team 2";
+      return `Pick ${pickNumber}/${totalPicks}: ${teamNumber}'s turn - Choose any position`;
+    }
+
+    const isMe = currentPlayerTurn === playerId;
+    return isMe
+      ? `Your turn (Pick ${pickNumber}/${totalPicks}): Choose any position`
+      : `Opponent's turn (Pick ${pickNumber}/${totalPicks})`;
+  };
+
+  if (!gameState) {
+    return (
+      <div className="game loading">
+        <div className="loading-container">
+          <h2>Room Code: {roomCode}</h2>
+          <p>Waiting for opponent to join...</p>
+          <div className="spinner"></div>
+        </div>
+      </div>
+    );
+  }
+
+  const players = gameState.players;
+  const isGameComplete = Object.keys(gameState.lockedIn).length === 2;
+
+  return (
+    <div className="game">
+      <div className="game-header">
+        <h1>Fantasy Draft Battle</h1>
+        <div className="room-code">Room: {roomCode}</div>
+        <div className={`turn-indicator ${isMyTurn() ? "my-turn" : ""}`}>
+          {getCurrentPickInfo()}
+        </div>
+        <button
+          className="btn-reveal-scores"
+          onClick={() => setScoresHidden(!scoresHidden)}
+        >
+          {scoresHidden ? "🔒 Reveal Scores" : "👁️ Hide Scores"}
+        </button>
+      </div>
+      {error && <div className="error-banner">{error}</div>}
+      <DraftBoard
+        gameState={gameState}
+        playerId={playerId}
+        onPositionClick={handlePositionClick}
+        calculateTeamTotal={calculateTeamTotal}
+        onLockIn={handleLockIn}
+        scoresHidden={scoresHidden}
+        onPenalty={handlePenalty}
+        penalties={penalties}
+      />
+      {isGameComplete && (
+        <div className="game-complete">
+          <h2>Game Complete!</h2>
+          <div className="final-scores">
+            <div className="score-card">
+              <h3>You</h3>
+              <p className="score">
+                {calculateTeamTotal(gameState.teams[playerId])}
+              </p>
+            </div>
+            <div className="score-card">
+              <h3>Opponent</h3>
+              <p className="score">
+                {calculateTeamTotal(
+                  gameState.teams[players.find((p) => p !== playerId)]
+                )}
+              </p>
+            </div>
+          </div>
+          <button className="btn btn-primary" onClick={() => navigate("/")}>
+            New Game
+          </button>
+        </div>
+      )}
+      {showModal && (
+        <PlayerSearchModal
+          position={POSITIONS[selectedPosition]}
+          onSelect={handlePlayerSelect}
+          onClose={() => setShowModal(false)}
+          pickedPlayers={gameState.pickedPlayers}
+        />
+      )}
+    </div>
+  );
+}
+
+export default Game;
