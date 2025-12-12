@@ -125,6 +125,13 @@ function Home() {
                 <div className="mode-title">3 Player</div>
                 <div className="mode-desc">Three-Way Battle</div>
               </button>
+              <button
+                className="btn btn-mode"
+                onClick={() => handleCreateRoom(4)}
+              >
+                <div className="mode-title">4 Player</div>
+                <div className="mode-desc">Four-Way Showdown</div>
+              </button>
             </div>
             <button
               className="btn btn-back"

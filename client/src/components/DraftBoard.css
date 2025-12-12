@@ -18,6 +18,22 @@
   max-width: 380px;
 }
 
+.teams-container.four-teams {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.teams-container.four-teams .team-column {
+  max-width: 320px;
+  flex: 0 0 calc(50% - 10px);
+}
+
+.teams-container.four-teams .vs-divider-small {
+  flex: 0 0 100%;
+  order: 2;
+  margin: 5px 0;
+}
+
 .team-column {
   flex: 1;
   max-width: 500px;

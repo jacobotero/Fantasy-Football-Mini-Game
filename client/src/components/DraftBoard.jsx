@@ -22,21 +22,25 @@ function DraftBoard({
   const player1Id = players[0];
   const player2Id = players[1];
   const player3Id = players[2];
+  const player4Id = players[3];
   const playerCount = gameState.playerCount || 2;
 
   console.log("Player 1 ID:", player1Id);
   console.log("Player 2 ID:", player2Id);
   console.log("Player 3 ID:", player3Id);
+  console.log("Player 4 ID:", player4Id);
   console.log("Player Count:", playerCount);
   console.log("Current playerId:", playerId);
   console.log("Team 1:", gameState.teams[player1Id]);
   console.log("Team 2:", gameState.teams[player2Id]);
   if (player3Id) console.log("Team 3:", gameState.teams[player3Id]);
+  if (player4Id) console.log("Team 4:", gameState.teams[player4Id]);
 
   // In single player mode or for display, use all teams
   const myTeam = gameState.teams[player1Id];
   const opponent1Team = gameState.teams[player2Id];
   const opponent2Team = player3Id ? gameState.teams[player3Id] : null;
+  const opponent3Team = player4Id ? gameState.teams[player4Id] : null;
 
   const isPositionTurn = (position) => {
     // For testing: Allow all positions to be clickable
@@ -102,6 +106,7 @@ function DraftBoard({
   const isMyTeamLocked = gameState.lockedIn[player1Id];
   const isOpponent1Locked = gameState.lockedIn[player2Id];
   const isOpponent2Locked = player3Id ? gameState.lockedIn[player3Id] : false;
+  const isOpponent3Locked = player4Id ? gameState.lockedIn[player4Id] : false;
   const canLockIn =
     myTeam &&
     Object.values(myTeam).every((pos) => pos !== null) &&
@@ -110,7 +115,7 @@ function DraftBoard({
   return (
     <div className="draft-board">
       <div
-        className={`teams-container ${playerCount === 3 ? "three-teams" : ""}`}
+        className={`teams-container ${playerCount === 3 ? "three-teams" : ""} ${playerCount === 4 ? "four-teams" : ""}`}
       >
         <div className="team-column">
           <div className="team-header">
@@ -165,7 +170,7 @@ function DraftBoard({
           </div>
         </div>
 
-        {playerCount === 3 && opponent2Team && (
+        {playerCount >= 3 && opponent2Team && (
           <>
             <div className="vs-divider-small">VS</div>
             <div className="team-column">
@@ -188,6 +193,34 @@ function DraftBoard({
                 {scoresHidden
                   ? "???"
                   : calculateTeamTotal(opponent2Team, player3Id)}
+              </div>
+            </div>
+          </>
+        )}
+
+        {playerCount === 4 && opponent3Team && (
+          <>
+            <div className="vs-divider-small">VS</div>
+            <div className="team-column">
+              <div className="team-header">
+                <h2>Team 4</h2>
+                {isOpponent3Locked && (
+                  <span className="locked-badge">🔒 Locked</span>
+                )}
+              </div>
+              <div className="positions">
+                {renderPositionBox("QB", opponent3Team?.QB, false, player4Id)}
+                {renderPositionBox("WR1", opponent3Team?.WR1, false, player4Id)}
+                {renderPositionBox("WR2", opponent3Team?.WR2, false, player4Id)}
+                {renderPositionBox("RB1", opponent3Team?.RB1, false, player4Id)}
+                {renderPositionBox("RB2", opponent3Team?.RB2, false, player4Id)}
+                {renderPositionBox("TE", opponent3Team?.TE, false, player4Id)}
+              </div>
+              <div className="team-total">
+                <strong>Total Points:</strong>{" "}
+                {scoresHidden
+                  ? "???"
+                  : calculateTeamTotal(opponent3Team, player4Id)}
               </div>
             </div>
           </>
