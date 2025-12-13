@@ -29,6 +29,64 @@
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 
+.timer-container {
+  position: absolute;
+  top: 20px;
+  left: 140px;
+  z-index: 11;
+}
+
+.btn-timer {
+  padding: 10px 20px;
+  background: rgba(34, 139, 34, 0.2);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(34, 139, 34, 0.5);
+  border-radius: 10px;
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 600;
+}
+
+.btn-timer:hover {
+  background: rgba(34, 139, 34, 0.3);
+  border-color: #228b22;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(34, 139, 34, 0.5);
+}
+
+.timer-menu {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  background: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 120px;
+}
+
+.timer-menu button {
+  padding: 8px 15px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 5px;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 600;
+}
+
+.timer-menu button:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #667eea;
+}
+
 .top-right-buttons {
   position: absolute;
   top: 20px;
@@ -86,6 +144,22 @@
   border-color: #dc143c;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(220, 20, 60, 0.5);
+}
+
+.timer-display {
+  display: inline-block;
+  margin-left: 15px;
+  padding: 5px 15px;
+  background: rgba(255, 69, 0, 0.8);
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 1.2rem;
+  animation: timerPulse 1s ease-in-out infinite;
+}
+
+@keyframes timerPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
 }
 
 .loading {

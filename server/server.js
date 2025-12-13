@@ -242,6 +242,48 @@ function calculateFantasyPoints(stats) {
   return Math.round(points * 10) / 10; // Round to 1 decimal
 }
 
+// Handle timer expiry - skip current player's turn
+function handleTimerExpiry(roomCode) {
+  const game = games.get(roomCode);
+  
+  if (!game || !game.timerEnabled || !game.started) return;
+  
+  const currentPlayerTurn = game.draftOrder[game.currentPickIndex];
+  
+  // Find which position they need to fill
+  const positions = ["QB", "WR1", "WR2", "RB1", "RB2", "TE"];
+  let skippedPosition = null;
+  
+  for (const pos of positions) {
+    if (!game.teams[currentPlayerTurn][pos]) {
+      skippedPosition = pos;
+      break;
+    }
+  }
+  
+  if (skippedPosition) {
+    // Record the skipped pick
+    game.skippedPicks.push({
+      playerId: currentPlayerTurn,
+      position: skippedPosition
+    });
+    
+    // Move to next pick
+    game.currentPickIndex++;
+    
+    // Start timer for next player if not at end
+    if (game.currentPickIndex < game.draftOrder.length) {
+      game.timerStart = Date.now();
+      setTimeout(() => {
+        handleTimerExpiry(roomCode);
+      }, game.timerSeconds * 1000);
+    }
+    
+    io.to(roomCode).emit("gameState", game);
+    console.log(`Timer expired for ${currentPlayerTurn} - skipped ${skippedPosition}`);
+  }
+}
+
 // Socket.io connection handling
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
@@ -286,6 +328,10 @@ io.on("connection", (socket) => {
       started: false, // Don't start until all players join
       playerCount, // How many players needed
       scoresHidden: true, // Scores hidden by default for all players
+      timerEnabled: false,
+      timerSeconds: 0,
+      timerStart: null,
+      skippedPicks: [], // Track {playerId, position} for picks skipped due to timeout
     };
 
     games.set(roomCode, gameState);
@@ -431,6 +477,19 @@ io.on("connection", (socket) => {
 
     console.log(`Pick successful! Next pick index: ${game.currentPickIndex}`);
 
+    // Restart timer for next pick if enabled
+    if (game.timerEnabled && game.currentPickIndex < game.draftOrder.length) {
+      game.timerStart = Date.now();
+      setTimeout(() => {
+        handleTimerExpiry(roomCode);
+      }, game.timerSeconds * 1000);
+    }
+
+    // Check if main draft is complete and there are skipped picks
+    if (game.currentPickIndex >= game.draftOrder.length && game.skippedPicks.length > 0) {
+      console.log("Main draft complete, entering makeup round for skipped picks");
+    }
+
     // Broadcast updated game state
     io.to(roomCode).emit("gameState", game);
     io.to(roomCode).emit("pickMade", {
@@ -439,6 +498,30 @@ io.on("connection", (socket) => {
       week,
       position,
     });
+  });
+
+  // Set timer
+  socket.on("setTimer", ({ roomCode, seconds }) => {
+    const game = games.get(roomCode);
+    
+    if (!game) {
+      socket.emit("error", "Game not found");
+      return;
+    }
+
+    game.timerEnabled = seconds > 0;
+    game.timerSeconds = seconds;
+    game.timerStart = seconds > 0 ? Date.now() : null;
+    
+    io.to(roomCode).emit("gameState", game);
+    console.log(`Timer set to ${seconds}s in room ${roomCode}`);
+
+    // Start timer countdown if enabled
+    if (seconds > 0 && game.started) {
+      setTimeout(() => {
+        handleTimerExpiry(roomCode);
+      }, seconds * 1000);
+    }
   });
 
   // Toggle scores visibility for all players

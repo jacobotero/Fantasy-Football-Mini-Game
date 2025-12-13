@@ -15,6 +15,8 @@ function Game() {
   const [showModal, setShowModal] = useState(false);
   const [error, setError] = useState("");
   const [penalties, setPenalties] = useState({});
+  const [showTimerMenu, setShowTimerMenu] = useState(false);
+  const [timeRemaining, setTimeRemaining] = useState(null);
 
   useEffect(() => {
     const initializeGame = async () => {
@@ -81,6 +83,29 @@ function Game() {
     };
   }, [navigate, roomCode]);
 
+  // Timer countdown effect
+  useEffect(() => {
+    if (!gameState?.timerEnabled || !gameState?.timerStart) {
+      setTimeRemaining(null);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      const elapsed = Date.now() - gameState.timerStart;
+      const remaining = Math.max(
+        0,
+        gameState.timerSeconds - Math.floor(elapsed / 1000)
+      );
+      setTimeRemaining(remaining);
+
+      if (remaining === 0) {
+        clearInterval(interval);
+      }
+    }, 100);
+
+    return () => clearInterval(interval);
+  }, [gameState?.timerStart, gameState?.timerSeconds, gameState?.timerEnabled]);
+
   const handlePositionClick = (position) => {
     if (!gameState || !gameState.started) {
       setError("Waiting for opponent...");
@@ -134,7 +159,11 @@ function Game() {
   };
 
   const handleRandomize = () => {
-    if (window.confirm("Randomize draft order? This will shuffle player positions.")) {
+    if (
+      window.confirm(
+        "Randomize draft order? This will shuffle player positions."
+      )
+    ) {
       socket.emit("randomizeOrder", { roomCode });
     }
   };
@@ -213,6 +242,23 @@ function Game() {
       <button className="btn-home" onClick={() => navigate("/")}>
         🏠 Home
       </button>
+      <div className="timer-container">
+        <button
+          className="btn-timer"
+          onClick={() => setShowTimerMenu(!showTimerMenu)}
+        >
+          ⏱️ Timer:{" "}
+          {gameState?.timerEnabled ? `${gameState.timerSeconds}s` : "Off"}
+        </button>
+        {showTimerMenu && (
+          <div className="timer-menu">
+            <button onClick={() => handleTimerChange(0)}>Off</button>
+            <button onClick={() => handleTimerChange(45)}>45s</button>
+            <button onClick={() => handleTimerChange(60)}>60s</button>
+            <button onClick={() => handleTimerChange(90)}>90s</button>
+          </div>
+        )}
+      </div>
       <div className="top-right-buttons">
         <button className="btn-randomize" onClick={handleRandomize}>
           🎲 Randomize
@@ -229,6 +275,9 @@ function Game() {
         <div className="room-code">Room: {roomCode}</div>
         <div className={`turn-indicator ${isMyTurn() ? "my-turn" : ""}`}>
           {getCurrentPickInfo()}
+          {gameState?.timerEnabled && timeRemaining !== null && (
+            <div className="timer-display">{timeRemaining}s</div>
+          )}
         </div>
         <button className="btn-reveal-scores" onClick={handleToggleScores}>
           {gameState?.scoresHidden ? "🔒 Reveal Scores" : "👁️ Hide Scores"}
