@@ -14,7 +14,6 @@ function Game() {
   const [selectedPosition, setSelectedPosition] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [error, setError] = useState("");
-  const [scoresHidden, setScoresHidden] = useState(true);
   const [penalties, setPenalties] = useState({});
 
   useEffect(() => {
@@ -116,6 +115,10 @@ function Game() {
     socket.emit("lockIn", roomCode);
   };
 
+  const handleToggleScores = () => {
+    socket.emit("toggleScores", { roomCode });
+  };
+
   const handlePenalty = (teamId, position) => {
     const key = `${teamId}-${position}`;
     setPenalties((prev) => ({
@@ -196,11 +199,8 @@ function Game() {
         <div className={`turn-indicator ${isMyTurn() ? "my-turn" : ""}`}>
           {getCurrentPickInfo()}
         </div>
-        <button
-          className="btn-reveal-scores"
-          onClick={() => setScoresHidden(!scoresHidden)}
-        >
-          {scoresHidden ? "🔒 Reveal Scores" : "👁️ Hide Scores"}
+        <button className="btn-reveal-scores" onClick={handleToggleScores}>
+          {gameState.scoresHidden ? "🔒 Reveal Scores" : "👁️ Hide Scores"}
         </button>
       </div>
       {error && <div className="error-banner">{error}</div>}
@@ -210,7 +210,7 @@ function Game() {
         onPositionClick={handlePositionClick}
         calculateTeamTotal={calculateTeamTotal}
         onLockIn={handleLockIn}
-        scoresHidden={scoresHidden}
+        scoresHidden={gameState.scoresHidden}
         onPenalty={handlePenalty}
         penalties={penalties}
       />

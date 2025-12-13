@@ -274,6 +274,7 @@ io.on("connection", (socket) => {
       lockedIn: {},
       started: false, // Don't start until all players join
       playerCount, // How many players needed
+      scoresHidden: true, // Scores hidden by default for all players
     };
 
     games.set(roomCode, gameState);
@@ -463,7 +464,7 @@ io.on("connection", (socket) => {
         console.log("Player left game:", roomCode);
         io.to(roomCode).emit("playerLeft", {
           playerId: socket.id,
-          playerName: game.playerNames[socket.id]
+          playerName: game.playerNames[socket.id],
         });
       }
     }
