@@ -166,11 +166,16 @@ function Game() {
   };
 
   if (!gameState) {
+    const currentPlayers = gameState?.players?.length || 1;
+    const totalPlayers = gameState?.playerCount || 2;
     return (
       <div className="game loading">
         <div className="loading-container">
           <h2>Room Code: {roomCode}</h2>
-          <p>Waiting for opponent to join...</p>
+          <p>Waiting for players to join...</p>
+          <div className="player-count">
+            {currentPlayers} / {totalPlayers} players
+          </div>
           <div className="spinner"></div>
         </div>
       </div>

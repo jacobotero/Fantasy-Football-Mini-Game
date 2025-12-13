@@ -250,7 +250,6 @@ io.on("connection", (socket) => {
   socket.on("createRoom", ({ playerCount = 2 } = {}) => {
     const roomCode = generateRoomCode();
 
-    // Create dummy players for testing
     const players = [socket.id];
     const playerNames = { [socket.id]: "Player 1" };
     const teams = {
@@ -264,58 +263,28 @@ io.on("connection", (socket) => {
       },
     };
 
-    // Add dummy players
-    for (let i = 2; i <= playerCount; i++) {
-      const dummyId = `PLAYER_${i}_DUMMY`;
-      players.push(dummyId);
-      playerNames[dummyId] = `Player ${i}`;
-      teams[dummyId] = {
-        QB: null,
-        WR1: null,
-        WR2: null,
-        RB1: null,
-        RB2: null,
-        TE: null,
-      };
-    }
-
-    // Generate snake draft order based on player count
-    const draftOrder = [];
-    const totalPicks = 6; // Each player picks 6 positions
-
-    for (let pick = 0; pick < totalPicks; pick++) {
-      if (pick % 2 === 0) {
-        // Forward order: P1, P2, P3
-        for (let i = 0; i < playerCount; i++) {
-          draftOrder.push(players[i]);
-        }
-      } else {
-        // Reverse order: P3, P2, P1
-        for (let i = playerCount - 1; i >= 0; i--) {
-          draftOrder.push(players[i]);
-        }
-      }
-    }
-
     const gameState = {
       roomCode,
       players,
       playerNames,
       teams,
-      draftOrder,
+      draftOrder: [],
       currentPickIndex: 0,
       pickedPlayers: [],
       lockedIn: {},
-      started: true, // Start immediately
-      singlePlayerMode: true, // Flag for single player testing
-      playerCount,
+      started: false, // Don't start until all players join
+      playerCount, // How many players needed
     };
 
     games.set(roomCode, gameState);
     socket.join(roomCode);
     socket.emit("roomCreated", { roomCode, playerId: socket.id });
     socket.emit("gameState", gameState);
-    console.log(`Room created (${playerCount} player mode):`, roomCode);
+    console.log(
+      `Room created (${playerCount} player mode):`,
+      roomCode,
+      "- Waiting for players"
+    );
   });
 
   // Join existing game room
@@ -329,28 +298,28 @@ io.on("connection", (socket) => {
     }
 
     console.log(
-      `joinRoom attempt: socket=${socket.id}, room=${roomCode}, current players=${game.players.length}`,
-      game.players
+      `joinRoom attempt: socket=${socket.id}, room=${roomCode}, current players=${game.players.length}/${game.playerCount}`
     );
 
-    // Check if player is already in the game
+    // Check if player is already in the game (reconnecting)
     if (game.players.includes(socket.id)) {
       console.log("Player already in room, re-joining:", socket.id);
-      console.log("singlePlayerMode property:", game.singlePlayerMode);
-      console.log("Game keys:", Object.keys(game));
       socket.join(roomCode);
       socket.emit("gameState", game);
       return;
     }
 
-    if (game.players.length >= 2) {
+    // Check if room is full
+    if (game.players.length >= game.playerCount) {
       console.log("Room is full! Cannot join.");
       socket.emit("error", "Room is full");
       return;
     }
 
+    // Add the new player
+    const playerNumber = game.players.length + 1;
     game.players.push(socket.id);
-    game.playerNames[socket.id] = "Player 2";
+    game.playerNames[socket.id] = `Player ${playerNumber}`;
     game.teams[socket.id] = {
       QB: null,
       WR1: null,
@@ -360,30 +329,43 @@ io.on("connection", (socket) => {
       TE: null,
     };
 
-    // Initialize snake draft order: P1, P2, P2, P1, P1, P2, P2, P1, P1, P2, P2, P1
-    game.draftOrder = [
-      game.players[0], // Pick 1
-      game.players[1], // Pick 2
-      game.players[1], // Pick 3
-      game.players[0], // Pick 4
-      game.players[0], // Pick 5
-      game.players[1], // Pick 6
-      game.players[1], // Pick 7
-      game.players[0], // Pick 8
-      game.players[0], // Pick 9
-      game.players[1], // Pick 10
-      game.players[1], // Pick 11
-      game.players[0], // Pick 12
-    ];
-    game.started = true;
-
     socket.join(roomCode);
+
+    // Check if room is now full - start the game!
+    if (game.players.length === game.playerCount) {
+      // Generate snake draft order based on player count
+      const draftOrder = [];
+      const totalPicks = 6; // Each player picks 6 positions
+
+      for (let pick = 0; pick < totalPicks; pick++) {
+        if (pick % 2 === 0) {
+          // Forward order
+          for (let i = 0; i < game.playerCount; i++) {
+            draftOrder.push(game.players[i]);
+          }
+        } else {
+          // Reverse order (snake)
+          for (let i = game.playerCount - 1; i >= 0; i--) {
+            draftOrder.push(game.players[i]);
+          }
+        }
+      }
+
+      game.draftOrder = draftOrder;
+      game.started = true;
+      console.log(
+        `Game starting! Room ${roomCode} is full with ${game.playerCount} players`
+      );
+    }
+
     io.to(roomCode).emit("gameState", game);
     console.log(
       "Player joined room:",
       roomCode,
       "- Total players:",
-      game.players.length
+      game.players.length,
+      "/",
+      game.playerCount
     );
   });
 
@@ -478,8 +460,11 @@ io.on("connection", (socket) => {
     // Clean up games where this player was involved
     for (const [roomCode, game] of games.entries()) {
       if (game.players.includes(socket.id)) {
-        io.to(roomCode).emit("playerLeft", socket.id);
-        // Could implement reconnection logic here
+        console.log("Player left game:", roomCode);
+        io.to(roomCode).emit("playerLeft", {
+          playerId: socket.id,
+          playerName: game.playerNames[socket.id]
+        });
       }
     }
   });

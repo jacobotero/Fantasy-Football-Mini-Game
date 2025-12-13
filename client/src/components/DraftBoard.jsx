@@ -36,15 +36,19 @@ function DraftBoard({
   if (player3Id) console.log("Team 3:", gameState.teams[player3Id]);
   if (player4Id) console.log("Team 4:", gameState.teams[player4Id]);
 
-  // In single player mode or for display, use all teams
-  const myTeam = gameState.teams[player1Id];
-  const opponent1Team = gameState.teams[player2Id];
-  const opponent2Team = player3Id ? gameState.teams[player3Id] : null;
-  const opponent3Team = player4Id ? gameState.teams[player4Id] : null;
+  // Find which team belongs to the current player
+  const myTeamId = playerId;
+  const myTeam = gameState.teams[myTeamId];
 
-  const isPositionTurn = (position) => {
-    // For testing: Allow all positions to be clickable
-    return true;
+  // Get opponent teams
+  const opponentTeams = players
+    .filter((p) => p !== playerId)
+    .map((p) => ({ id: p, team: gameState.teams[p] }));
+
+  const isPositionTurn = (teamId, position) => {
+    if (!gameState.started) return false;
+    const currentPlayerTurn = gameState.draftOrder[gameState.currentPickIndex];
+    return currentPlayerTurn === teamId && !gameState.teams[teamId][position];
   };
 
   const renderPositionBox = (position, player, isMyTeam, teamId) => {
@@ -55,9 +59,9 @@ function DraftBoard({
         ? "RB"
         : position;
 
-    // For testing: Make all empty positions clickable
-    const isClickable = !player;
-    const isActive = true;
+    // Only allow clicking if it's this player's turn and the position is empty
+    const isClickable = isMyTeam && !player && isPositionTurn(teamId, position);
+    const isActive = isPositionTurn(teamId, position);
     const penaltyKey = `${teamId}-${position}`;
     const hasPenalty = penalties[penaltyKey];
 
@@ -103,10 +107,7 @@ function DraftBoard({
     );
   };
 
-  const isMyTeamLocked = gameState.lockedIn[player1Id];
-  const isOpponent1Locked = gameState.lockedIn[player2Id];
-  const isOpponent2Locked = player3Id ? gameState.lockedIn[player3Id] : false;
-  const isOpponent3Locked = player4Id ? gameState.lockedIn[player4Id] : false;
+  const isMyTeamLocked = gameState.lockedIn[myTeamId];
   const canLockIn =
     myTeam &&
     Object.values(myTeam).every((pos) => pos !== null) &&
@@ -115,24 +116,27 @@ function DraftBoard({
   return (
     <div className="draft-board">
       <div
-        className={`teams-container ${playerCount === 3 ? "three-teams" : ""} ${playerCount === 4 ? "four-teams" : ""}`}
+        className={`teams-container ${playerCount === 3 ? "three-teams" : ""} ${
+          playerCount === 4 ? "four-teams" : ""
+        }`}
       >
+        {/* Your Team */}
         <div className="team-column">
           <div className="team-header">
-            <h2>Team 1</h2>
+            <h2>You ({gameState.playerNames[myTeamId]})</h2>
             {isMyTeamLocked && <span className="locked-badge">🔒 Locked</span>}
           </div>
           <div className="positions">
-            {renderPositionBox("QB", myTeam?.QB, true, player1Id)}
-            {renderPositionBox("WR1", myTeam?.WR1, true, player1Id)}
-            {renderPositionBox("WR2", myTeam?.WR2, true, player1Id)}
-            {renderPositionBox("RB1", myTeam?.RB1, true, player1Id)}
-            {renderPositionBox("RB2", myTeam?.RB2, true, player1Id)}
-            {renderPositionBox("TE", myTeam?.TE, true, player1Id)}
+            {renderPositionBox("QB", myTeam?.QB, true, myTeamId)}
+            {renderPositionBox("WR1", myTeam?.WR1, true, myTeamId)}
+            {renderPositionBox("WR2", myTeam?.WR2, true, myTeamId)}
+            {renderPositionBox("RB1", myTeam?.RB1, true, myTeamId)}
+            {renderPositionBox("RB2", myTeam?.RB2, true, myTeamId)}
+            {renderPositionBox("TE", myTeam?.TE, true, myTeamId)}
           </div>
           <div className="team-total">
             <strong>Total Points:</strong>{" "}
-            {scoresHidden ? "???" : calculateTeamTotal(myTeam, player1Id)}
+            {scoresHidden ? "???" : calculateTeamTotal(myTeam, myTeamId)}
           </div>
           {canLockIn && (
             <button className="btn-lock-in" onClick={onLockIn}>
@@ -147,84 +151,54 @@ function DraftBoard({
           <div className="vs-divider-small">VS</div>
         )}
 
-        <div className="team-column">
-          <div className="team-header">
-            <h2>Team 2</h2>
-            {isOpponent1Locked && (
-              <span className="locked-badge">🔒 Locked</span>
-            )}
-          </div>
-          <div className="positions">
-            {renderPositionBox("QB", opponent1Team?.QB, false, player2Id)}
-            {renderPositionBox("WR1", opponent1Team?.WR1, false, player2Id)}
-            {renderPositionBox("WR2", opponent1Team?.WR2, false, player2Id)}
-            {renderPositionBox("RB1", opponent1Team?.RB1, false, player2Id)}
-            {renderPositionBox("RB2", opponent1Team?.RB2, false, player2Id)}
-            {renderPositionBox("TE", opponent1Team?.TE, false, player2Id)}
-          </div>
-          <div className="team-total">
-            <strong>Total Points:</strong>{" "}
-            {scoresHidden
-              ? "???"
-              : calculateTeamTotal(opponent1Team, player2Id)}
-          </div>
-        </div>
-
-        {playerCount >= 3 && opponent2Team && (
-          <>
-            <div className="vs-divider-small">VS</div>
+        {/* Opponent Teams */}
+        {opponentTeams.map((opponent, index) => (
+          <div key={opponent.id}>
+            {index > 0 && <div className="vs-divider-small">VS</div>}
             <div className="team-column">
               <div className="team-header">
-                <h2>Team 3</h2>
-                {isOpponent2Locked && (
+                <h2>{gameState.playerNames[opponent.id]}</h2>
+                {gameState.lockedIn[opponent.id] && (
                   <span className="locked-badge">🔒 Locked</span>
                 )}
               </div>
               <div className="positions">
-                {renderPositionBox("QB", opponent2Team?.QB, false, player3Id)}
-                {renderPositionBox("WR1", opponent2Team?.WR1, false, player3Id)}
-                {renderPositionBox("WR2", opponent2Team?.WR2, false, player3Id)}
-                {renderPositionBox("RB1", opponent2Team?.RB1, false, player3Id)}
-                {renderPositionBox("RB2", opponent2Team?.RB2, false, player3Id)}
-                {renderPositionBox("TE", opponent2Team?.TE, false, player3Id)}
+                {renderPositionBox("QB", opponent.team?.QB, false, opponent.id)}
+                {renderPositionBox(
+                  "WR1",
+                  opponent.team?.WR1,
+                  false,
+                  opponent.id
+                )}
+                {renderPositionBox(
+                  "WR2",
+                  opponent.team?.WR2,
+                  false,
+                  opponent.id
+                )}
+                {renderPositionBox(
+                  "RB1",
+                  opponent.team?.RB1,
+                  false,
+                  opponent.id
+                )}
+                {renderPositionBox(
+                  "RB2",
+                  opponent.team?.RB2,
+                  false,
+                  opponent.id
+                )}
+                {renderPositionBox("TE", opponent.team?.TE, false, opponent.id)}
               </div>
               <div className="team-total">
                 <strong>Total Points:</strong>{" "}
                 {scoresHidden
                   ? "???"
-                  : calculateTeamTotal(opponent2Team, player3Id)}
+                  : calculateTeamTotal(opponent.team, opponent.id)}
               </div>
             </div>
-          </>
-        )}
-
-        {playerCount === 4 && opponent3Team && (
-          <>
-            <div className="vs-divider-small">VS</div>
-            <div className="team-column">
-              <div className="team-header">
-                <h2>Team 4</h2>
-                {isOpponent3Locked && (
-                  <span className="locked-badge">🔒 Locked</span>
-                )}
-              </div>
-              <div className="positions">
-                {renderPositionBox("QB", opponent3Team?.QB, false, player4Id)}
-                {renderPositionBox("WR1", opponent3Team?.WR1, false, player4Id)}
-                {renderPositionBox("WR2", opponent3Team?.WR2, false, player4Id)}
-                {renderPositionBox("RB1", opponent3Team?.RB1, false, player4Id)}
-                {renderPositionBox("RB2", opponent3Team?.RB2, false, player4Id)}
-                {renderPositionBox("TE", opponent3Team?.TE, false, player4Id)}
-              </div>
-              <div className="team-total">
-                <strong>Total Points:</strong>{" "}
-                {scoresHidden
-                  ? "???"
-                  : calculateTeamTotal(opponent3Team, player4Id)}
-              </div>
-            </div>
-          </>
-        )}
+          </div>
+        ))}
       </div>
     </div>
   );
