@@ -146,9 +146,15 @@
   box-shadow: 0 4px 12px rgba(220, 20, 60, 0.5);
 }
 
+.timer-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 15px;
+}
+
 .timer-display {
   display: inline-block;
-  margin-left: 15px;
   padding: 5px 15px;
   background: rgba(255, 69, 0, 0.8);
   border-radius: 20px;
@@ -160,6 +166,37 @@
 @keyframes timerPulse {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.1); }
+}
+
+.btn-timer-control {
+  padding: 6px 12px;
+  background: rgba(34, 139, 34, 0.2);
+  color: #90ee90;
+  border: 1px solid rgba(144, 238, 144, 0.3);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.btn-timer-control:hover {
+  background: rgba(34, 139, 34, 0.3);
+  border-color: rgba(144, 238, 144, 0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(144, 238, 144, 0.2);
+}
+
+.btn-restart-timer {
+  background: rgba(255, 140, 0, 0.2);
+  color: #ffa500;
+  border-color: rgba(255, 165, 0, 0.3);
+}
+
+.btn-restart-timer:hover {
+  background: rgba(255, 140, 0, 0.3);
+  border-color: rgba(255, 165, 0, 0.5);
+  box-shadow: 0 4px 8px rgba(255, 165, 0, 0.2);
 }
 
 .loading {

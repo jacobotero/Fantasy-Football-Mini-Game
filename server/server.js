@@ -246,7 +246,7 @@ function calculateFantasyPoints(stats) {
 function handleTimerExpiry(roomCode) {
   const game = games.get(roomCode);
 
-  if (!game || !game.timerEnabled || !game.started) return;
+  if (!game || !game.timerEnabled || !game.started || game.timerPaused) return;
 
   const currentPlayerTurn = game.draftOrder[game.currentPickIndex];
 
@@ -333,6 +333,8 @@ io.on("connection", (socket) => {
       timerEnabled: false,
       timerSeconds: 0,
       timerStart: null,
+      timerPaused: false,
+      timerRemainingWhenPaused: null,
       skippedPicks: [], // Track {playerId, position} for picks skipped due to timeout
     };
 
@@ -519,6 +521,8 @@ io.on("connection", (socket) => {
     game.timerEnabled = seconds > 0;
     game.timerSeconds = seconds;
     game.timerStart = seconds > 0 ? Date.now() : null;
+    game.timerPaused = false;
+    game.timerRemainingWhenPaused = null;
 
     io.to(roomCode).emit("gameState", game);
     console.log(`Timer set to ${seconds}s in room ${roomCode}`);
@@ -529,6 +533,63 @@ io.on("connection", (socket) => {
         handleTimerExpiry(roomCode);
       }, seconds * 1000);
     }
+  });
+
+  // Pause timer
+  socket.on("pauseTimer", ({ roomCode }) => {
+    const game = games.get(roomCode);
+
+    if (!game || !game.timerEnabled || game.timerPaused) {
+      return;
+    }
+
+    const elapsed = Date.now() - game.timerStart;
+    game.timerRemainingWhenPaused = Math.max(0, game.timerSeconds * 1000 - elapsed);
+    game.timerPaused = true;
+
+    io.to(roomCode).emit("gameState", game);
+    console.log(`Timer paused in room ${roomCode}`);
+  });
+
+  // Resume timer
+  socket.on("resumeTimer", ({ roomCode }) => {
+    const game = games.get(roomCode);
+
+    if (!game || !game.timerEnabled || !game.timerPaused) {
+      return;
+    }
+
+    game.timerPaused = false;
+    game.timerStart = Date.now() - (game.timerSeconds * 1000 - game.timerRemainingWhenPaused);
+    game.timerRemainingWhenPaused = null;
+
+    io.to(roomCode).emit("gameState", game);
+    console.log(`Timer resumed in room ${roomCode}`);
+
+    const remainingMs = game.timerSeconds * 1000 - (Date.now() - game.timerStart);
+    setTimeout(() => {
+      handleTimerExpiry(roomCode);
+    }, remainingMs + 100);
+  });
+
+  // Restart timer
+  socket.on("restartTimer", ({ roomCode }) => {
+    const game = games.get(roomCode);
+
+    if (!game || !game.timerEnabled) {
+      return;
+    }
+
+    game.timerStart = Date.now();
+    game.timerPaused = false;
+    game.timerRemainingWhenPaused = null;
+
+    io.to(roomCode).emit("gameState", game);
+    console.log(`Timer restarted in room ${roomCode}`);
+
+    setTimeout(() => {
+      handleTimerExpiry(roomCode);
+    }, game.timerSeconds * 1000 + 100);
   });
 
   // Toggle scores visibility for all players
@@ -573,9 +634,19 @@ io.on("connection", (socket) => {
     game.pickedPlayers = [];
     game.lockedIn = {};
     game.scoresHidden = true;
+    game.timerStart = game.timerEnabled ? Date.now() : null;
+    game.timerPaused = false;
+    game.timerRemainingWhenPaused = null;
 
     io.to(roomCode).emit("gameState", game);
     console.log(`Game restarted in room ${roomCode}`);
+
+    // Restart timer if enabled
+    if (game.timerEnabled) {
+      setTimeout(() => {
+        handleTimerExpiry(roomCode);
+      }, game.timerSeconds * 1000 + 100);
+    }
   });
 
   // Randomize draft order

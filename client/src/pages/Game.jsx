@@ -90,6 +90,13 @@ function Game() {
       return;
     }
 
+    // If paused, show the remaining time when paused
+    if (gameState?.timerPaused) {
+      const paused = Math.ceil(gameState.timerRemainingWhenPaused / 1000);
+      setTimeRemaining(paused);
+      return;
+    }
+
     const interval = setInterval(() => {
       const elapsed = Date.now() - gameState.timerStart;
       const remaining = Math.max(
@@ -104,7 +111,13 @@ function Game() {
     }, 100);
 
     return () => clearInterval(interval);
-  }, [gameState?.timerStart, gameState?.timerSeconds, gameState?.timerEnabled]);
+  }, [
+    gameState?.timerStart,
+    gameState?.timerSeconds,
+    gameState?.timerEnabled,
+    gameState?.timerPaused,
+    gameState?.timerRemainingWhenPaused,
+  ]);
 
   const handlePositionClick = (position) => {
     if (!gameState || !gameState.started) {
@@ -172,7 +185,17 @@ function Game() {
     socket.emit("setTimer", { roomCode, seconds });
     setShowTimerMenu(false);
   };
+  const handlePauseTimer = () => {
+    socket.emit("pauseTimer", { roomCode });
+  };
 
+  const handleResumeTimer = () => {
+    socket.emit("resumeTimer", { roomCode });
+  };
+
+  const handleRestartTimer = () => {
+    socket.emit("restartTimer", { roomCode });
+  };
   const handlePenalty = (teamId, position) => {
     const key = `${teamId}-${position}`;
     setPenalties((prev) => ({
@@ -281,7 +304,30 @@ function Game() {
         <div className={`turn-indicator ${isMyTurn() ? "my-turn" : ""}`}>
           {getCurrentPickInfo()}
           {gameState?.timerEnabled && timeRemaining !== null && (
-            <div className="timer-display">{timeRemaining}s</div>
+            <div className="timer-controls">
+              <div className="timer-display">{timeRemaining}s</div>
+              {gameState?.timerPaused ? (
+                <button
+                  className="btn-timer-control"
+                  onClick={handleResumeTimer}
+                >
+                  ▶️ Resume
+                </button>
+              ) : (
+                <button
+                  className="btn-timer-control"
+                  onClick={handlePauseTimer}
+                >
+                  ⏸️ Pause
+                </button>
+              )}
+              <button
+                className="btn-timer-control btn-restart-timer"
+                onClick={handleRestartTimer}
+              >
+                ⏮️ Restart
+              </button>
+            </div>
           )}
         </div>
         <button className="btn-reveal-scores" onClick={handleToggleScores}>
