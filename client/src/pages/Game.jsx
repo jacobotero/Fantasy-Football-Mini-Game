@@ -64,8 +64,28 @@ function Game() {
       navigate("/");
     };
 
+    const handleDisconnect = (reason) => {
+      console.log("Disconnected:", reason);
+      setError("Connection lost. Reconnecting...");
+    };
+
+    const handleReconnect = () => {
+      console.log("Reconnected!");
+      setError("");
+      // Rejoin the room after reconnection
+      socket.emit("joinRoom", roomCode);
+    };
+
+    const handleReconnectError = (error) => {
+      console.error("Reconnection error:", error);
+      setError("Failed to reconnect. Please refresh the page.");
+    };
+
     // Set up listeners
     socket.on("connect", handleConnect);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("reconnect", handleReconnect);
+    socket.on("reconnect_error", handleReconnectError);
     socket.on("gameState", handleGameState);
     socket.on("pickMade", handlePickMade);
     socket.on("gameComplete", handleGameComplete);
@@ -75,6 +95,9 @@ function Game() {
     return () => {
       // Clean up listeners
       socket.off("connect", handleConnect);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("reconnect", handleReconnect);
+      socket.off("reconnect_error", handleReconnectError);
       socket.off("gameState", handleGameState);
       socket.off("pickMade", handlePickMade);
       socket.off("gameComplete", handleGameComplete);
@@ -185,7 +208,7 @@ function Game() {
     socket.emit("setTimer", { roomCode, seconds });
     setShowTimerMenu(false);
   };
-  
+
   const handlePauseTimer = () => {
     console.log("Pause timer clicked, roomCode:", roomCode);
     socket.emit("pauseTimer", { roomCode });

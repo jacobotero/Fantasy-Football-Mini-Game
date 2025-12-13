@@ -36,6 +36,8 @@ const corsOptions = {
 
 const io = new Server(httpServer, {
   cors: corsOptions,
+  pingInterval: 25000, // Send ping every 25 seconds
+  pingTimeout: 60000, // Wait 60 seconds for pong response before disconnecting
 });
 
 app.use(cors(corsOptions));
@@ -289,6 +291,11 @@ function handleTimerExpiry(roomCode) {
 // Socket.io connection handling
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
+
+  // Handle ping to keep connection alive
+  socket.on("ping", () => {
+    socket.emit("pong");
+  });
 
   // Leave all rooms (for creating fresh lobby)
   socket.on("leaveAllRooms", () => {

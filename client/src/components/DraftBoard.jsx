@@ -140,15 +140,9 @@ function DraftBoard({
           </div>
         </div>
 
-        {/* VS Dividers and Opponent Teams */}
+        {/* Opponent Teams */}
         {opponentTeams.map((opponent, index) => (
           <>
-            <div
-              key={`vs-${opponent.id}`}
-              className={playerCount === 2 ? "vs-divider" : "vs-divider-small"}
-            >
-              VS
-            </div>
             <div key={opponent.id} className="team-column">
               <div className="team-header">
                 <h2>{gameState.playerNames[opponent.id]}</h2>

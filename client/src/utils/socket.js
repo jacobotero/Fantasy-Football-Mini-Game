@@ -7,8 +7,9 @@ export const socket = io(SOCKET_URL, {
   reconnection: true,
   reconnectionDelay: 1000,
   reconnectionDelayMax: 5000,
-  reconnectionAttempts: 5,
-  timeout: 10000,
+  reconnectionAttempts: Infinity, // Keep trying to reconnect
+  timeout: 20000, // Increased timeout
+  transports: ['websocket', 'polling'], // Try WebSocket first, fallback to polling
 });
 
 export const connectSocket = () => {
