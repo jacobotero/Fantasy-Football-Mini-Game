@@ -185,15 +185,19 @@ function Game() {
     socket.emit("setTimer", { roomCode, seconds });
     setShowTimerMenu(false);
   };
+  
   const handlePauseTimer = () => {
+    console.log("Pause timer clicked, roomCode:", roomCode);
     socket.emit("pauseTimer", { roomCode });
   };
 
   const handleResumeTimer = () => {
+    console.log("Resume timer clicked, roomCode:", roomCode);
     socket.emit("resumeTimer", { roomCode });
   };
 
   const handleRestartTimer = () => {
+    console.log("Restart timer clicked, roomCode:", roomCode);
     socket.emit("restartTimer", { roomCode });
   };
   const handlePenalty = (teamId, position) => {

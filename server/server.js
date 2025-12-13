@@ -539,16 +539,26 @@ io.on("connection", (socket) => {
   socket.on("pauseTimer", ({ roomCode }) => {
     const game = games.get(roomCode);
 
-    if (!game || !game.timerEnabled || game.timerPaused) {
+    if (!game || !game.timerEnabled || game.timerPaused || !game.timerStart) {
+      console.log(
+        `Pause blocked - game: ${!!game}, enabled: ${
+          game?.timerEnabled
+        }, paused: ${game?.timerPaused}, start: ${!!game?.timerStart}`
+      );
       return;
     }
 
     const elapsed = Date.now() - game.timerStart;
-    game.timerRemainingWhenPaused = Math.max(0, game.timerSeconds * 1000 - elapsed);
+    game.timerRemainingWhenPaused = Math.max(
+      0,
+      game.timerSeconds * 1000 - elapsed
+    );
     game.timerPaused = true;
 
     io.to(roomCode).emit("gameState", game);
-    console.log(`Timer paused in room ${roomCode}`);
+    console.log(
+      `Timer paused in room ${roomCode}, remaining: ${game.timerRemainingWhenPaused}ms`
+    );
   });
 
   // Resume timer
@@ -556,17 +566,24 @@ io.on("connection", (socket) => {
     const game = games.get(roomCode);
 
     if (!game || !game.timerEnabled || !game.timerPaused) {
+      console.log(
+        `Resume blocked - game: ${!!game}, enabled: ${
+          game?.timerEnabled
+        }, paused: ${game?.timerPaused}`
+      );
       return;
     }
 
     game.timerPaused = false;
-    game.timerStart = Date.now() - (game.timerSeconds * 1000 - game.timerRemainingWhenPaused);
+    game.timerStart =
+      Date.now() - (game.timerSeconds * 1000 - game.timerRemainingWhenPaused);
     game.timerRemainingWhenPaused = null;
 
     io.to(roomCode).emit("gameState", game);
     console.log(`Timer resumed in room ${roomCode}`);
 
-    const remainingMs = game.timerSeconds * 1000 - (Date.now() - game.timerStart);
+    const remainingMs =
+      game.timerSeconds * 1000 - (Date.now() - game.timerStart);
     setTimeout(() => {
       handleTimerExpiry(roomCode);
     }, remainingMs + 100);
@@ -577,6 +594,9 @@ io.on("connection", (socket) => {
     const game = games.get(roomCode);
 
     if (!game || !game.timerEnabled) {
+      console.log(
+        `Restart blocked - game: ${!!game}, enabled: ${game?.timerEnabled}`
+      );
       return;
     }
 
@@ -587,9 +607,11 @@ io.on("connection", (socket) => {
     io.to(roomCode).emit("gameState", game);
     console.log(`Timer restarted in room ${roomCode}`);
 
-    setTimeout(() => {
-      handleTimerExpiry(roomCode);
-    }, game.timerSeconds * 1000 + 100);
+    if (game.started) {
+      setTimeout(() => {
+        handleTimerExpiry(roomCode);
+      }, game.timerSeconds * 1000 + 100);
+    }
   });
 
   // Toggle scores visibility for all players
