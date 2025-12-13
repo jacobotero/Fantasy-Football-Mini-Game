@@ -245,32 +245,32 @@ function calculateFantasyPoints(stats) {
 // Handle timer expiry - skip current player's turn
 function handleTimerExpiry(roomCode) {
   const game = games.get(roomCode);
-  
+
   if (!game || !game.timerEnabled || !game.started) return;
-  
+
   const currentPlayerTurn = game.draftOrder[game.currentPickIndex];
-  
+
   // Find which position they need to fill
   const positions = ["QB", "WR1", "WR2", "RB1", "RB2", "TE"];
   let skippedPosition = null;
-  
+
   for (const pos of positions) {
     if (!game.teams[currentPlayerTurn][pos]) {
       skippedPosition = pos;
       break;
     }
   }
-  
+
   if (skippedPosition) {
     // Record the skipped pick
     game.skippedPicks.push({
       playerId: currentPlayerTurn,
-      position: skippedPosition
+      position: skippedPosition,
     });
-    
+
     // Move to next pick
     game.currentPickIndex++;
-    
+
     // Start timer for next player if not at end
     if (game.currentPickIndex < game.draftOrder.length) {
       game.timerStart = Date.now();
@@ -278,9 +278,11 @@ function handleTimerExpiry(roomCode) {
         handleTimerExpiry(roomCode);
       }, game.timerSeconds * 1000);
     }
-    
+
     io.to(roomCode).emit("gameState", game);
-    console.log(`Timer expired for ${currentPlayerTurn} - skipped ${skippedPosition}`);
+    console.log(
+      `Timer expired for ${currentPlayerTurn} - skipped ${skippedPosition}`
+    );
   }
 }
 
@@ -486,8 +488,13 @@ io.on("connection", (socket) => {
     }
 
     // Check if main draft is complete and there are skipped picks
-    if (game.currentPickIndex >= game.draftOrder.length && game.skippedPicks.length > 0) {
-      console.log("Main draft complete, entering makeup round for skipped picks");
+    if (
+      game.currentPickIndex >= game.draftOrder.length &&
+      game.skippedPicks.length > 0
+    ) {
+      console.log(
+        "Main draft complete, entering makeup round for skipped picks"
+      );
     }
 
     // Broadcast updated game state
@@ -503,7 +510,7 @@ io.on("connection", (socket) => {
   // Set timer
   socket.on("setTimer", ({ roomCode, seconds }) => {
     const game = games.get(roomCode);
-    
+
     if (!game) {
       socket.emit("error", "Game not found");
       return;
@@ -512,7 +519,7 @@ io.on("connection", (socket) => {
     game.timerEnabled = seconds > 0;
     game.timerSeconds = seconds;
     game.timerStart = seconds > 0 ? Date.now() : null;
-    
+
     io.to(roomCode).emit("gameState", game);
     console.log(`Timer set to ${seconds}s in room ${roomCode}`);
 

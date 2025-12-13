@@ -168,6 +168,11 @@ function Game() {
     }
   };
 
+  const handleTimerChange = (seconds) => {
+    socket.emit("setTimer", { roomCode, seconds });
+    setShowTimerMenu(false);
+  };
+
   const handlePenalty = (teamId, position) => {
     const key = `${teamId}-${position}`;
     setPenalties((prev) => ({
