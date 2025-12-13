@@ -201,9 +201,17 @@ function Game() {
       <button className="btn-home" onClick={() => navigate("/")}>
         🏠 Home
       </button>
-      <button className="btn-undo" onClick={handleUndo}>
-        ↩️ Undo
-      </button>
+      <div className="top-right-buttons">
+        <button className="btn-randomize" onClick={handleRandomize}>
+          🎲 Randomize
+        </button>
+        <button className="btn-undo" onClick={handleUndo}>
+          ↩️ Undo
+        </button>
+        <button className="btn-restart" onClick={handleRestart}>
+          🔄 Restart
+        </button>
+      </div>
       <div className="game-header">
         <h1>Fantasy Draft Battle</h1>
         <div className="room-code">Room: {roomCode}</div>

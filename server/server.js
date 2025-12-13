@@ -246,6 +246,17 @@ function calculateFantasyPoints(stats) {
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
+  // Leave all rooms (for creating fresh lobby)
+  socket.on("leaveAllRooms", () => {
+    const rooms = Array.from(socket.rooms);
+    rooms.forEach((room) => {
+      if (room !== socket.id) {
+        socket.leave(room);
+        console.log(`Socket ${socket.id} left room ${room}`);
+      }
+    });
+  });
+
   // Create new game room
   socket.on("createRoom", ({ playerCount = 2 } = {}) => {
     const roomCode = generateRoomCode();
@@ -444,6 +455,77 @@ io.on("connection", (socket) => {
     console.log(
       `Scores ${game.scoresHidden ? "hidden" : "revealed"} in room ${roomCode}`
     );
+  });
+
+  // Restart game - clear all picks and reset state
+  socket.on("restartGame", ({ roomCode }) => {
+    const game = games.get(roomCode);
+
+    if (!game) {
+      socket.emit("error", "Game not found");
+      return;
+    }
+
+    // Reset all teams
+    game.players.forEach((playerId) => {
+      game.teams[playerId] = {
+        QB: null,
+        WR1: null,
+        WR2: null,
+        RB1: null,
+        RB2: null,
+        TE: null,
+      };
+    });
+
+    // Reset game state
+    game.currentPickIndex = 0;
+    game.pickedPlayers = [];
+    game.lockedIn = {};
+    game.scoresHidden = true;
+
+    io.to(roomCode).emit("gameState", game);
+    console.log(`Game restarted in room ${roomCode}`);
+  });
+
+  // Randomize draft order
+  socket.on("randomizeOrder", ({ roomCode }) => {
+    const game = games.get(roomCode);
+
+    if (!game) {
+      socket.emit("error", "Game not found");
+      return;
+    }
+
+    // Shuffle players array
+    const shuffledPlayers = [...game.players].sort(() => Math.random() - 0.5);
+    game.players = shuffledPlayers;
+
+    // Regenerate draft order with shuffled players
+    const draftOrder = [];
+    const totalPicks = 6;
+
+    for (let pick = 0; pick < totalPicks; pick++) {
+      if (pick % 2 === 0) {
+        for (let i = 0; i < game.playerCount; i++) {
+          draftOrder.push(game.players[i]);
+        }
+      } else {
+        for (let i = game.playerCount - 1; i >= 0; i--) {
+          draftOrder.push(game.players[i]);
+        }
+      }
+    }
+
+    game.draftOrder = draftOrder;
+
+    // Update player names to reflect new order
+    game.players.forEach((playerId, index) => {
+      game.playerNames[playerId] = `Player ${index + 1}`;
+    });
+
+    io.to(roomCode).emit("gameState", game);
+    console.log(`Draft order randomized in room ${roomCode}`);
   });
 
   // Undo last pick

@@ -138,23 +138,16 @@ function DraftBoard({
             <strong>Total Points:</strong>{" "}
             {scoresHidden ? "???" : calculateTeamTotal(myTeam, myTeamId)}
           </div>
-          {canLockIn && (
-            <button className="btn-lock-in" onClick={onLockIn}>
-              Lock In Team
-            </button>
-          )}
         </div>
 
-        {playerCount === 2 ? (
-          <div className="vs-divider">VS</div>
-        ) : (
-          <div className="vs-divider-small">VS</div>
-        )}
-
-        {/* Opponent Teams */}
+        {/* VS Dividers and Opponent Teams */}
         {opponentTeams.map((opponent, index) => (
           <div key={opponent.id}>
-            {index > 0 && <div className="vs-divider-small">VS</div>}
+            <div
+              className={playerCount === 2 ? "vs-divider" : "vs-divider-small"}
+            >
+              VS
+            </div>
             <div className="team-column">
               <div className="team-header">
                 <h2>{gameState.playerNames[opponent.id]}</h2>

@@ -17,6 +17,9 @@ function Home() {
       await connectSocket();
       console.log("Socket connected successfully");
 
+      // Leave any previous rooms
+      socket.emit("leaveAllRooms");
+
       // Remove any previous listeners to avoid duplicates
       socket.off("roomCreated");
       socket.off("error");
