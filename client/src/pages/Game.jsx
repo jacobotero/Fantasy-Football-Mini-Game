@@ -119,6 +119,10 @@ function Game() {
     socket.emit("toggleScores", { roomCode });
   };
 
+  const handleUndo = () => {
+    socket.emit("undoLastPick", { roomCode });
+  };
+
   const handlePenalty = (teamId, position) => {
     const key = `${teamId}-${position}`;
     setPenalties((prev) => ({
@@ -192,6 +196,9 @@ function Game() {
     <div className="game">
       <button className="btn-home" onClick={() => navigate("/")}>
         🏠 Home
+      </button>
+      <button className="btn-undo" onClick={handleUndo}>
+        ↩️ Undo
       </button>
       <div className="game-header">
         <h1>Fantasy Draft Battle</h1>

@@ -29,6 +29,30 @@
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 
+.btn-undo {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  padding: 10px 20px;
+  background: rgba(255, 165, 0, 0.2);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 165, 0, 0.5);
+  border-radius: 10px;
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 600;
+  z-index: 10;
+}
+
+.btn-undo:hover {
+  background: rgba(255, 165, 0, 0.3);
+  border-color: #ffa500;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 165, 0, 0.5);
+}
+
 .loading {
   display: flex;
   justify-content: center;
