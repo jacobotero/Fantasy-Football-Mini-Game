@@ -433,7 +433,7 @@ io.on("connection", (socket) => {
   // Toggle scores visibility for all players
   socket.on("toggleScores", ({ roomCode }) => {
     const game = games.get(roomCode);
-    
+
     if (!game) {
       socket.emit("error", "Game not found");
       return;
@@ -441,13 +441,15 @@ io.on("connection", (socket) => {
 
     game.scoresHidden = !game.scoresHidden;
     io.to(roomCode).emit("gameState", game);
-    console.log(`Scores ${game.scoresHidden ? 'hidden' : 'revealed'} in room ${roomCode}`);
+    console.log(
+      `Scores ${game.scoresHidden ? "hidden" : "revealed"} in room ${roomCode}`
+    );
   });
 
   // Undo last pick
   socket.on("undoLastPick", ({ roomCode }) => {
     const game = games.get(roomCode);
-    
+
     if (!game) {
       socket.emit("error", "Game not found");
       return;
@@ -461,12 +463,12 @@ io.on("connection", (socket) => {
     // Get the previous pick index
     game.currentPickIndex--;
     const lastPlayerTurn = game.draftOrder[game.currentPickIndex];
-    
+
     // Find which position was last filled
     const positions = ["QB", "WR1", "WR2", "RB1", "RB2", "TE"];
     let lastPickedPlayer = null;
     let lastPickedPosition = null;
-    
+
     // Find the most recently filled position by checking in order
     for (const pos of positions) {
       if (game.teams[lastPlayerTurn][pos]) {
@@ -474,17 +476,19 @@ io.on("connection", (socket) => {
         lastPickedPosition = pos;
       }
     }
-    
+
     if (lastPickedPlayer && lastPickedPosition) {
       // Remove the player from the team
       game.teams[lastPlayerTurn][lastPickedPosition] = null;
-      
+
       // Remove from picked players
       game.pickedPlayers = game.pickedPlayers.filter(
-        p => p.player_id !== lastPickedPlayer.player_id
+        (p) => p.player_id !== lastPickedPlayer.player_id
       );
-      
-      console.log(`Undo: Removed ${lastPickedPlayer.full_name} from ${lastPlayerTurn}'s ${lastPickedPosition}`);
+
+      console.log(
+        `Undo: Removed ${lastPickedPlayer.full_name} from ${lastPlayerTurn}'s ${lastPickedPosition}`
+      );
     }
 
     io.to(roomCode).emit("gameState", game);

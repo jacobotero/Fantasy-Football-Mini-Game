@@ -116,6 +116,10 @@ function Game() {
   };
 
   const handleToggleScores = () => {
+    console.log(
+      "Toggle scores clicked, current state:",
+      gameState?.scoresHidden
+    );
     socket.emit("toggleScores", { roomCode });
   };
 
@@ -207,7 +211,7 @@ function Game() {
           {getCurrentPickInfo()}
         </div>
         <button className="btn-reveal-scores" onClick={handleToggleScores}>
-          {gameState.scoresHidden ? "🔒 Reveal Scores" : "👁️ Hide Scores"}
+          {gameState?.scoresHidden ? "🔒 Reveal Scores" : "👁️ Hide Scores"}
         </button>
       </div>
       {error && <div className="error-banner">{error}</div>}
