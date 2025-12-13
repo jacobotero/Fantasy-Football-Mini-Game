@@ -142,13 +142,14 @@ function DraftBoard({
 
         {/* VS Dividers and Opponent Teams */}
         {opponentTeams.map((opponent, index) => (
-          <div key={opponent.id}>
+          <>
             <div
+              key={`vs-${opponent.id}`}
               className={playerCount === 2 ? "vs-divider" : "vs-divider-small"}
             >
               VS
             </div>
-            <div className="team-column">
+            <div key={opponent.id} className="team-column">
               <div className="team-header">
                 <h2>{gameState.playerNames[opponent.id]}</h2>
                 {gameState.lockedIn[opponent.id] && (
@@ -190,7 +191,7 @@ function DraftBoard({
                   : calculateTeamTotal(opponent.team, opponent.id)}
               </div>
             </div>
-          </div>
+          </>
         ))}
       </div>
     </div>
