@@ -127,6 +127,18 @@ function Game() {
     socket.emit("undoLastPick", { roomCode });
   };
 
+  const handleRestart = () => {
+    if (window.confirm("Restart the game? All picks will be cleared.")) {
+      socket.emit("restartGame", { roomCode });
+    }
+  };
+
+  const handleRandomize = () => {
+    if (window.confirm("Randomize draft order? This will shuffle player positions.")) {
+      socket.emit("randomizeOrder", { roomCode });
+    }
+  };
+
   const handlePenalty = (teamId, position) => {
     const key = `${teamId}-${position}`;
     setPenalties((prev) => ({
