@@ -2,6 +2,8 @@
 
 A real-time fantasy football draft game where 2-3 players compete in a snake draft to build the best team using actual 2025 NFL season stats.
 
+**Play it:** [fantasy-football-mini-game.vercel.app](https://fantasy-football-mini-game.vercel.app)
+
 ## Features
 
 - 🏈 2-player or 3-player modes
@@ -9,8 +11,10 @@ A real-time fantasy football draft game where 2-3 players compete in a snake dra
 - 🔄 Snake draft order (alternating picks)
 - 📅 Week-by-week player selection (weeks 1-18)
 - 🎯 Standard fantasy scoring (PPR)
+- ⚠️ Custom penalty system (-10 points)
+- 🔒 Score hiding/revealing feature
 
-## Tech Stack- ⚠️ Custom penalty system (-10 points)- 🔒 Score hiding/revealing feature
+## Tech Stack
 
 **Frontend:**
 
