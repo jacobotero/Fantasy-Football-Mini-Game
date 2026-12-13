@@ -1,12 +1,12 @@
 # Fantasy Football Draft Battle
 
-A real-time fantasy football draft game where 2-3 players compete in a snake draft to build the best team using actual 2025 NFL season stats.
+A real-time fantasy football draft game where 2 to 4 players compete in a snake draft to build the best team using actual 2025 NFL season stats.
 
 **Play it:** [fantasy-football-mini-game.vercel.app](https://fantasy-football-mini-game.vercel.app)
 
 ## Features
 
-- 🏈 2-player or 3-player modes
+- 🏈 2, 3 or 4 player modes, with friends joining from their own devices by room code
 - 📊 Real 2025 NFL season data from Sleeper API
 - 🔄 Snake draft order (alternating picks)
 - 📅 Week-by-week player selection (weeks 1-18)
@@ -29,36 +29,36 @@ A real-time fantasy football draft game where 2-3 players compete in a snake dra
 - Socket.io 4.6.1
 - Sleeper API integration
 
-1. Clone the repository### Setup- Node.js (v16 or higher)### Prerequisites## Local Development
+## Local Development
+
+### Prerequisites
+
+- Node.js 20 or higher
+
+### Setup
+
+1. Clone the repository
 
 ```bash
-git clone <your-repo-url>
-cd Fantasy-Trivia
+git clone https://github.com/jacobotero/Fantasy-Football-Mini-Game.git
+cd Fantasy-Football-Mini-Game
 ```
 
 2. Install dependencies for both client and server
 
 ```bash
-# Install server dependencies
-cd server
-npm install
-
-# Install client dependencies
-cd ../client
-npm install
-```
-
+cd server && npm install
+cd ../client && npm install
 ```
 
 3. Start the backend server
-```
 
 ```bash
 cd server
-node server.js
+npm start
 ```
 
-Server runs on `http://localhost:3001````
+The server runs on `http://localhost:3001`.
 
 4. Start the frontend (in a new terminal)
 
@@ -67,7 +67,7 @@ cd client
 npm run dev
 ```
 
-Client runs on `http://localhost:5173`
+The client runs on `http://localhost:5173`.
 
 ## Deployment
 
@@ -90,7 +90,7 @@ Client runs on `http://localhost:5173`
 
 ## How to Play
 
-1. **Create Game**: Choose 2-player or 3-player mode
+1. **Create Game**: Choose 2, 3 or 4 players and share the room code
 2. **Snake Draft**: Take turns selecting players (draft order alternates each round)
 3. **Build Team**: 1 QB, 2 WR, 2 RB, 1 TE
 4. **Choose Weeks**: Select the week (1-18) for each player's performance
